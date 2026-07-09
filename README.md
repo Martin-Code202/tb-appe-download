@@ -7,7 +7,7 @@ Android app.
 tb-appe-download/
 ├─ index.html            # the download page
 ├─ vercel.json           # serves the .apk as a download
-├─ tb-appe-v1.5.4.apk    # the app (Android release build)
+├─ tb-appe-v1.5.5.apk    # the app (Android release build)
 └─ README.md
 ```
 
@@ -29,10 +29,12 @@ to a Git repo and import it — same result.
 
 ## Updating the app
 
-1. Build a new release: `flutter build apk --release` in the app repo.
-2. Copy it in here, e.g. `tb-appe-v1.6.0.apk`.
-3. In `index.html`, update the two `tb-appe-v1.5.4.apk` references and the
-   `Version 1.5.4` chip.
+1. Bump `version:` in the app repo's `pubspec.yaml`, then build a new release:
+   `flutter build apk --release`.
+2. Copy it in here, e.g. `tb-appe-v1.6.0.apk`, and `git rm` the old one.
+3. In `index.html`, update the three `tb-appe-v1.5.5.apk` references (the button
+   `href`, the QR `apkUrl`, and the size-check `fetch`) and the `Version 1.5.5`
+   chip.
 4. `vercel --prod` again.
 
 ## Notes
