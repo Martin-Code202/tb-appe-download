@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Download TB Appe</title>
-  <meta name="description" content="Install the TB Appe mobile app on your Android device." />
+  <title>Download Pearch</title>
+  <meta name="description" content="Install the Pearch mobile app on your Android device." />
   <style>
     :root {
       --bg: #f4f5f6; --card: #ffffff; --fg: #171717; --muted: #737373;
@@ -26,10 +26,9 @@
     }
     .wrap { width: 100%; max-width: 460px; }
     .logo {
-      width: 76px; height: 76px; border-radius: 20px; background: var(--fg);
-      color: var(--bg); display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 30px; letter-spacing: .5px; margin: 8px auto 18px;
-      box-shadow: 0 8px 24px rgba(0,0,0,.14);
+      display: block; width: 84px; height: 84px; border-radius: 50%;
+      object-fit: cover; margin: 8px auto 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
     }
     h1 { font-size: 27px; font-weight: 800; text-align: center; margin: 0 0 4px; }
     .tag { text-align: center; color: var(--muted); margin: 0 0 22px; font-size: 14.5px; }
@@ -86,8 +85,8 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="logo">TA</div>
-    <h1>TB Appe</h1>
+    <img class="logo" src="/pearch-badge.png" alt="Pearch logo" />
+    <h1>Pearch</h1>
     <p class="tag">Your workspace, on the go. Install on your Android phone.</p>
 
     <div class="card">
@@ -96,7 +95,7 @@
         <span class="chip">Version 1.5.8</span>
         <span class="chip" id="size-chip">APK</span>
       </div>
-      <a class="btn" id="download" href="/tb-appe-v1.5.8.apk" download>
+      <a class="btn" id="download" href="/pearch-v1.5.8.apk" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         Download for Android
       </a>
@@ -113,27 +112,27 @@
         <li>Tap <strong>Download for Android</strong> above.</li>
         <li>Open the downloaded <strong>.apk</strong> file (check your notifications or Downloads).</li>
         <li>If prompted, allow <strong>“Install unknown apps”</strong> for your browser, then tap <strong>Install</strong>.</li>
-        <li>Open TB Appe and, when asked, <strong>allow Location and Notifications</strong> — check-in and alerts need them.</li>
+        <li>Open Pearch and, when asked, <strong>allow Location and Notifications</strong> — check-in and alerts need them.</li>
       </ol>
       <div class="note">
-        TB Appe won't run while Android's <strong>Developer options</strong> are enabled
+        Pearch won't run while Android's <strong>Developer options</strong> are enabled
         (this protects check-in locations from GPS spoofing). If you see
         “Developer mode detected”, turn Developer options off in Settings and reopen the app.
       </div>
     </div>
 
-    <p class="foot">Internal distribution · TechbirdIT · TB Appe</p>
+    <p class="foot">Internal distribution · TechbirdIT · Pearch</p>
   </div>
 
   <script>
     // Point the QR at this page's own APK URL, so it works on any deployment.
     (function () {
-      var apkUrl = location.origin + '/tb-appe-v1.5.8.apk';
+      var apkUrl = location.origin + '/pearch-v1.5.8.apk';
       var qr = document.getElementById('qr');
       qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=' + encodeURIComponent(apkUrl);
 
       // Show the real download size once known (HEAD request).
-      fetch('/tb-appe-v1.5.8.apk', { method: 'HEAD' }).then(function (r) {
+      fetch('/pearch-v1.5.8.apk', { method: 'HEAD' }).then(function (r) {
         var len = r.headers.get('content-length');
         if (len) {
           var mb = (parseInt(len, 10) / (1024 * 1024)).toFixed(0);
