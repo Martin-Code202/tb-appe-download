@@ -20,9 +20,17 @@ vercel            # first run: log in + link a new project (accept the defaults)
 vercel --prod     # publish to the production URL
 ```
 
-That's it — no build step, no framework. Vercel serves the files as-is and
-hands out a URL like `https://perch-download.vercel.app`. Share that link;
-the page's QR code and download button both point at the APK on the same URL.
+That's it — no build step, no framework. Vercel serves the files as-is.
+The live link to share is:
+
+    https://tb-perch-download.vercel.app
+
+(`perch-download.vercel.app` is taken by an unrelated project on Vercel, hence
+the `tb-` prefix. The older `tb-pearch-download.vercel.app` is still aliased to
+the same deployment, so links handed out before the rename keep working.)
+
+The page's QR code and download button both point at the APK on whatever
+origin the page is served from, so any of these URLs work.
 
 Prefer the dashboard? Drag this folder onto https://vercel.com/new, or push it
 to a Git repo and import it — same result.
