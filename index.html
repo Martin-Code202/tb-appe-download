@@ -92,10 +92,10 @@
     <div class="card">
       <div class="meta">
         <span class="chip">Android</span>
-        <span class="chip">Version 1.5.8</span>
+        <span class="chip">Version 1.5.9</span>
         <span class="chip" id="size-chip">APK</span>
       </div>
-      <a class="btn" id="download" href="/perch-v1.5.8.apk" download>
+      <a class="btn" id="download" href="/perch-v1.5.9.apk" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         Download for Android
       </a>
@@ -127,12 +127,12 @@
   <script>
     // Point the QR at this page's own APK URL, so it works on any deployment.
     (function () {
-      var apkUrl = location.origin + '/perch-v1.5.8.apk';
+      var apkUrl = location.origin + '/perch-v1.5.9.apk';
       var qr = document.getElementById('qr');
       qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=' + encodeURIComponent(apkUrl);
 
       // Show the real download size once known (HEAD request).
-      fetch('/perch-v1.5.8.apk', { method: 'HEAD' }).then(function (r) {
+      fetch('/perch-v1.5.9.apk', { method: 'HEAD' }).then(function (r) {
         var len = r.headers.get('content-length');
         if (len) {
           var mb = (parseInt(len, 10) / (1024 * 1024)).toFixed(0);
