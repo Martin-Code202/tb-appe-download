@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Perch — Setup Guide</title>
+<meta name="description" content="How to set up Perch end to end: configure the tb_appe backend on your Frappe site, then get the app onto employee phones." />
+<link rel="icon" href="/perch-badge.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;450;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+/* ─── tokens ─────────────────────────────────────────────────────────── */
+:root {
+  --paper:      oklch(0.978 0.005 85);
+  --surface:    oklch(1 0 0);
+  --sunk:       oklch(0.958 0.007 85);
+  --ink:        oklch(0.29 0.009 245);
+  --ink-2:      oklch(0.47 0.011 245);
+  --ink-3:      oklch(0.575 0.011 245);
+  --line:       oklch(0.905 0.006 85);
+  --line-soft:  oklch(0.94 0.005 85);
+  --gold:       oklch(0.795 0.076 82);
+  --gold-ink:   oklch(0.545 0.075 68);
+  --gold-wash:  oklch(0.965 0.024 85);
+  --flag:       oklch(0.55 0.13 35);
+  --flag-wash:  oklch(0.965 0.020 40);
+  --ok:         oklch(0.55 0.11 155);
+
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --measure: 72ch;
+  --rail: 236px;
+  --page: 1120px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:     oklch(0.205 0.008 245);
+    --surface:   oklch(0.248 0.008 245);
+    --sunk:      oklch(0.228 0.008 245);
+    --ink:       oklch(0.955 0.004 85);
+    --ink-2:     oklch(0.775 0.008 245);
+    --ink-3:     oklch(0.615 0.010 245);
+    --line:      oklch(0.325 0.009 245);
+    --line-soft: oklch(0.285 0.008 245);
+    --gold:      oklch(0.815 0.078 82);
+    --gold-ink:  oklch(0.845 0.070 82);
+    --gold-wash: oklch(0.285 0.022 82);
+    --flag:      oklch(0.72 0.13 40);
+    --flag-wash: oklch(0.285 0.030 40);
+    --ok:        oklch(0.74 0.13 155);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 16px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+p, li { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+a { color: inherit; }
+
+/* ─── shell ──────────────────────────────────────────────────────────── */
+.shell { max-width: var(--page); margin: 0 auto; padding: 0 24px 96px; }
+.layout { display: grid; gap: 56px; }
+@media (min-width: 1060px) {
+  .layout { grid-template-columns: var(--rail) minmax(0, 1fr); align-items: start; gap: 64px; }
+}
+main { max-width: var(--measure); min-width: 0; }
+
+/* ─── masthead ───────────────────────────────────────────────────────── */
+.masthead { border-bottom: 1px solid var(--line); margin-bottom: 44px; }
+.masthead-inner { max-width: var(--page); margin: 0 auto; padding: 26px 24px 44px; }
+.brandbar { display: flex; align-items: center; gap: 12px; margin-bottom: 52px; }
+.brandbar img { width: 34px; height: 34px; border-radius: 50%; display: block; }
+.brandbar .name { font-size: 13px; font-weight: 600; letter-spacing: .22em; }
+.brandbar .sep { color: var(--ink-3); }
+.brandbar .where { font-size: 13px; color: var(--ink-2); }
+.brandbar .back { margin-left: auto; font-size: 13px; color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.brandbar .back:hover { color: var(--ink); border-color: var(--gold); }
+
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: 14px; }
+.masthead h1 {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(40px, 7vw, 68px); line-height: 1.02; letter-spacing: -0.015em;
+  max-width: 15ch;
+}
+.masthead h1 em { font-style: italic; color: var(--gold-ink); }
+.standfirst { margin: 18px 0 0; max-width: 56ch; font-size: 17.5px; color: var(--ink-2); }
+.factbar { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 32px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+.factbar span strong { color: var(--ink-2); font-weight: 500; }
+
+/* ─── rail nav ───────────────────────────────────────────────────────── */
+.rail { display: none; }
+@media (min-width: 1060px) {
+  .rail { display: block; position: sticky; top: 40px; font-size: 13.5px; }
+}
+.rail-head { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.rail ol { list-style: none; margin: 0 0 22px; padding: 0; }
+.rail li a {
+  display: block; padding: 5px 0 5px 14px; color: var(--ink-2); text-decoration: none;
+  border-left: 2px solid var(--line-soft); transition: color .15s, border-color .15s;
+}
+.rail li a:hover { color: var(--ink); }
+.rail li a.on { color: var(--ink); font-weight: 600; border-left-color: var(--gold); }
+.rail .grp { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 22px 0 8px; }
+
+/* ─── fork cards ─────────────────────────────────────────────────────── */
+.fork { display: grid; gap: 14px; margin-bottom: 72px; }
+@media (min-width: 640px) { .fork { grid-template-columns: 1fr 1fr; } }
+.fork a {
+  display: flex; flex-direction: column; gap: 8px; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 20px 20px 18px; transition: border-color .15s, transform .12s;
+}
+.fork a:hover { border-color: var(--gold); transform: translateY(-2px); }
+.fork .k { font-family: var(--mono); font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--gold-ink); }
+.fork .t { font-size: 17px; font-weight: 600; }
+.fork .d { font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+.fork .who { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
+
+/* ─── sections ───────────────────────────────────────────────────────── */
+section { margin-bottom: 76px; scroll-margin-top: 88px; }
+.part-rule { display: flex; align-items: baseline; gap: 16px; margin: 104px 0 40px; padding-top: 34px; border-top: 2px solid var(--ink); }
+.part-rule:first-of-type { margin-top: 0; }
+.part-rule .num { font-family: var(--serif); font-size: 46px; line-height: 1; color: var(--gold); }
+.part-rule .txt h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 4.5vw, 38px); line-height: 1.1; }
+.part-rule .txt p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); }
+
+h3.sec { font-size: 21px; font-weight: 600; letter-spacing: -0.011em; margin-bottom: 6px; }
+h3.sec .idx { font-family: var(--mono); font-size: 13px; color: var(--gold-ink); margin-right: 10px; font-weight: 500; }
+.lede { margin: 0 0 22px; color: var(--ink-2); font-size: 15.5px; }
+section > p { margin: 0 0 16px; }
+
+/* ─── inline atoms ───────────────────────────────────────────────────── */
+code, .path, kbd {
+  font-family: var(--mono); font-size: 0.855em;
+  background: var(--sunk); border: 1px solid var(--line-soft);
+  border-radius: 5px; padding: 1.5px 5px; white-space: nowrap;
+}
+.path { white-space: normal; color: var(--ink); }
+.path b { font-weight: 500; color: var(--gold-ink); }
+.tog { font-family: var(--mono); font-size: .855em; font-weight: 500; }
+
+/* ─── steps ──────────────────────────────────────────────────────────── */
+ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+ol.steps > li {
+  counter-increment: s; position: relative; padding: 0 0 26px 46px;
+}
+ol.steps > li::before {
+  content: counter(s, decimal-leading-zero);
+  position: absolute; left: 0; top: 0;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  color: var(--gold-ink); background: var(--paper);
+  width: 30px; padding-top: 3px;
+}
+ol.steps > li::after {
+  content: ""; position: absolute; left: 10px; top: 26px; bottom: 2px;
+  width: 1px; background: var(--line);
+}
+ol.steps > li:last-child { padding-bottom: 0; }
+ol.steps > li:last-child::after { display: none; }
+ol.steps h4 { font-size: 15.5px; font-weight: 600; margin-bottom: 3px; }
+ol.steps p { margin: 0 0 10px; font-size: 15px; color: var(--ink-2); }
+ol.steps p:last-child { margin-bottom: 0; }
+
+ul.plain { list-style: none; margin: 0 0 16px; padding: 0; }
+ul.plain li { position: relative; padding-left: 20px; margin-bottom: 8px; font-size: 15px; color: var(--ink-2); }
+ul.plain li::before { content: ""; position: absolute; left: 4px; top: 11px; width: 5px; height: 1.5px; background: var(--gold); }
+ul.plain li:last-child { margin-bottom: 0; }
+ul.plain strong { color: var(--ink); font-weight: 600; }
+
+/* ─── code ───────────────────────────────────────────────────────────── */
+.code { position: relative; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 18px; }
+.code pre {
+  margin: 0; padding: 15px 52px 15px 16px; overflow-x: auto;
+  font-family: var(--mono); font-size: 13px; line-height: 1.75; color: var(--ink);
+}
+.code .cm { color: var(--ink-3); }
+.code button {
+  position: absolute; top: 9px; right: 9px; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; cursor: pointer; transition: color .15s, border-color .15s;
+}
+.code button:hover { color: var(--ink); border-color: var(--gold); }
+.code button.done { color: var(--ok); border-color: var(--ok); }
+
+/* ─── callouts ───────────────────────────────────────────────────────── */
+.note {
+  border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+  margin: 0 0 18px; background: var(--surface);
+}
+.note .lbl {
+  display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-3); margin-bottom: 7px;
+}
+.note p { margin: 0 0 9px; font-size: 14.5px; color: var(--ink-2); }
+.note p:last-child { margin-bottom: 0; }
+.note.gotcha { background: var(--flag-wash); border-color: color-mix(in oklch, var(--flag) 32%, transparent); }
+.note.gotcha .lbl { color: var(--flag); }
+.note.key { background: var(--gold-wash); border-color: color-mix(in oklch, var(--gold) 45%, transparent); }
+.note.key .lbl { color: var(--gold-ink); }
+
+/* ─── field table ────────────────────────────────────────────────────── */
+.tablewrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 14px; }
+th, td { text-align: left; padding: 11px 15px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+th {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 500; background: var(--sunk); border-bottom-color: var(--line);
+}
+td:first-child { font-family: var(--mono); font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+td.d { color: var(--ink-2); }
+caption {
+  caption-side: top; text-align: left; padding: 12px 15px; font-size: 13px;
+  color: var(--ink-2); background: var(--surface); border-bottom: 1px solid var(--line);
+}
+caption b { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+/* On narrow screens let the field column wrap rather than force a scrollbar. */
+@media (max-width: 640px) {
+  table { min-width: 0; }
+  td:first-child { white-space: normal; }
+}
+
+/* ─── architecture diagram ───────────────────────────────────────────── */
+.arch { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 24px; margin: 0 0 20px; }
+.arch-row { display: grid; gap: 14px; align-items: stretch; }
+@media (min-width: 720px) { .arch-row { grid-template-columns: 1fr 46px 1fr; } }
+.node { border: 1px solid var(--line); border-radius: 10px; padding: 14px 15px; background: var(--paper); }
+.node.core { border-color: var(--gold); border-width: 1.5px; }
+.node .n-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.node .n-t { font-size: 15px; font-weight: 600; margin-top: 3px; }
+.node .n-d { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
+.wire { display: flex; align-items: center; justify-content: center; position: relative; min-height: 34px; }
+.wire::before { content: ""; position: absolute; inset: 0; margin: auto; height: 1px; background: var(--line); }
+@media (max-width: 719px) { .wire::before { width: 1px; height: 100%; } }
+.wire span {
+  position: relative; font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+  color: var(--ink-3); background: var(--surface); padding: 2px 5px;
+}
+.arch-sub { margin-top: 14px; padding-top: 16px; border-top: 1px dashed var(--line); display: grid; gap: 10px; }
+@media (min-width: 640px) { .arch-sub { grid-template-columns: repeat(3, 1fr); } }
+.leaf { border-left: 2px solid var(--line); padding: 2px 0 2px 12px; }
+.leaf .l-t { font-size: 13.5px; font-weight: 600; }
+.leaf .l-d { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.leaf .l-o { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ─── download CTA ───────────────────────────────────────────────────── */
+.cta {
+  border: 1.5px solid var(--gold); border-radius: 16px; background: var(--surface);
+  padding: 24px; margin: 0 0 24px; display: grid; gap: 20px;
+}
+@media (min-width: 620px) { .cta { grid-template-columns: 1fr auto; align-items: center; } }
+.cta h4 { font-size: 18px; font-weight: 600; margin-bottom: 5px; }
+.cta p { margin: 0 0 14px; font-size: 14.5px; color: var(--ink-2); }
+.cta .url { display: block; font-family: var(--mono); font-size: 13.5px; color: var(--gold-ink); text-decoration: none; word-break: break-all; }
+.cta .url:hover { text-decoration: underline; }
+.btn {
+  display: inline-flex; align-items: center; gap: 9px; margin-top: 14px;
+  background: var(--ink); color: var(--paper); text-decoration: none;
+  font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 10px;
+  transition: transform .08s;
+}
+.btn:active { transform: scale(.985); }
+.btn svg { width: 17px; height: 17px; }
+.cta-qr { text-align: center; }
+.cta-qr img { width: 132px; height: 132px; background: #fff; border-radius: 10px; padding: 8px; border: 1px solid var(--line); display: block; }
+.cta-qr p { margin: 7px 0 0; font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); letter-spacing: .06em; }
+
+/* ─── phone mock ─────────────────────────────────────────────────────── */
+.phonegrid { display: grid; gap: 26px; margin-bottom: 22px; }
+@media (min-width: 700px) { .phonegrid { grid-template-columns: 216px minmax(0,1fr); align-items: start; } }
+.phone {
+  border: 1.5px solid var(--line); border-radius: 26px; background: var(--surface);
+  padding: 10px; box-shadow: 0 12px 32px oklch(0 0 0 / .07);
+}
+.phone-scr { background: var(--sunk); border-radius: 18px; padding: 26px 16px 22px; text-align: center; }
+.phone-badge { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 14px; display: block; }
+.phone-scr .pt { font-size: 13px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; }
+.phone-scr .ps { font-size: 10.5px; color: var(--ink-3); margin: 3px 0 18px; }
+.field {
+  text-align: left; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); padding: 6px 9px; margin-bottom: 8px;
+}
+.field .fl { font-family: var(--mono); font-size: 8px; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); }
+.field .fv { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field.filled { border-color: var(--gold); }
+.phone-btn { background: var(--ink); color: var(--paper); border-radius: 8px; padding: 8px; font-size: 11.5px; font-weight: 600; margin-top: 4px; }
+.phone-cap { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); text-align: center; margin-top: 10px; }
+
+/* ─── checklist ──────────────────────────────────────────────────────── */
+.check { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 18px; margin-bottom: 20px; }
+.check li { list-style: none; position: relative; padding: 12px 0 12px 30px; border-bottom: 1px solid var(--line-soft); font-size: 14.5px; color: var(--ink-2); }
+.check ul { margin: 0; padding: 0; }
+.check li:last-child { border-bottom: none; }
+.check li::before {
+  content: ""; position: absolute; left: 2px; top: 17px; width: 11px; height: 6px;
+  border-left: 1.8px solid var(--ok); border-bottom: 1.8px solid var(--ok);
+  transform: rotate(-45deg);
+}
+.check strong { color: var(--ink); font-weight: 600; }
+
+/* ─── footer ─────────────────────────────────────────────────────────── */
+footer { border-top: 1px solid var(--line); margin-top: 40px; padding-top: 24px; font-size: 13px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 6px 20px; }
+footer a { color: var(--ink-2); }
+
+@media print {
+  .rail, .fork, .code button, .cta-qr { display: none; }
+  body { background: #fff; font-size: 11pt; }
+  section, .part-rule { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brandbar">
+      <img src="/perch-badge.png" alt="" />
+      <span class="name">PERCH</span>
+      <span class="sep">/</span>
+      <span class="where">Setup guide</span>
+      <a class="back" href="/">Download page</a>
+    </div>
+    <div class="eyebrow">TechbirdIT · Internal deployment</div>
+    <h1>Setting up Perch, <em>end to end.</em></h1>
+    <p class="standfirst">
+      Perch is the mobile front end for a Frappe&nbsp;/&nbsp;ERPNext site running the
+      <code>tb_appe</code> backend. Two things have to be true before anyone can check in:
+      the site has to be configured, and the app has to be on the phone. This page covers both,
+      in that order.
+    </p>
+    <div class="factbar">
+      <span><strong>App</strong> v1.5.9 · Android</span>
+      <span><strong>Backend</strong> tb_appe on Frappe v15–v16</span>
+      <span><strong>Package</strong> in.techbirdit.tbappe</span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+<div class="layout">
+
+  <nav class="rail" aria-label="Contents">
+    <div class="rail-head">Contents</div>
+    <div class="grp">Orientation</div>
+    <ol>
+      <li><a href="#shape">What you're setting up</a></li>
+      <li><a href="#before">Before you start</a></li>
+    </ol>
+    <div class="grp">Part 1 · Server</div>
+    <ol>
+      <li><a href="#install">Install the app</a></li>
+      <li><a href="#people">Employees &amp; roles</a></li>
+      <li><a href="#settings">Appe Settings</a></li>
+      <li><a href="#home">Home screens</a></li>
+      <li><a href="#push">Push notifications</a></li>
+      <li><a href="#face">Face recognition</a></li>
+      <li><a href="#maps">Maps</a></li>
+      <li><a href="#devaccess">Developer access</a></li>
+    </ol>
+    <div class="grp">Part 2 · Phone</div>
+    <ol>
+      <li><a href="#get">Get the app</a></li>
+      <li><a href="#firstrun">First launch</a></li>
+      <li><a href="#permissions">Permissions</a></li>
+      <li><a href="#enrol">Register your face</a></li>
+      <li><a href="#checkin">Your first check-in</a></li>
+    </ol>
+    <div class="grp">Reference</div>
+    <ol>
+      <li><a href="#verify">Working-when checklist</a></li>
+      <li><a href="#trouble">Troubleshooting</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <div class="fork">
+      <a href="#install">
+        <span class="k">Part 1</span>
+        <span class="t">Set up the server</span>
+        <span class="d">Install <code>tb_appe</code>, configure check-in rules, dashboards, push and face verification.</span>
+        <span class="who">Administrator / IT · once per site</span>
+      </a>
+      <a href="#get">
+        <span class="k">Part 2</span>
+        <span class="t">Set up your phone</span>
+        <span class="d">Download the app, sign in to your workspace, grant permissions, check in.</span>
+        <span class="who">Every employee · about five minutes</span>
+      </a>
+    </div>
+
+    <!-- ══ ORIENTATION ══════════════════════════════════════════════ -->
+    <section id="shape">
+      <h3 class="sec"><span class="idx">00</span>What you're setting up</h3>
+      <p class="lede">Perch is a thin client. Every rule — who can check in, from where, with what
+      verification, and which cards appear on the home screen — lives on the server. The phone only
+      asks and obeys.</p>
+
+      <div class="arch">
+        <div class="arch-row">
+          <div class="node">
+            <div class="n-k">Client</div>
+            <div class="n-t">Perch (Android)</div>
+            <div class="n-d">One APK, no per-company build. The employee types your site URL on first launch.</div>
+          </div>
+          <div class="wire"><span>HTTPS</span></div>
+          <div class="node core">
+            <div class="n-k">Server</div>
+            <div class="n-t">Your Frappe site</div>
+            <div class="n-d"><code>tb_appe</code> + HRMS, optionally <code>tb_hotel_core</code> for full scoped HRMS.</div>
+          </div>
+        </div>
+        <div class="arch-sub">
+          <div class="leaf">
+            <div class="l-o">Optional</div>
+            <div class="l-t">OneSignal</div>
+            <div class="l-d">Delivers announcement pushes. Server-side only.</div>
+          </div>
+          <div class="leaf">
+            <div class="l-o">Optional</div>
+            <div class="l-t">facecore embedding service</div>
+            <div class="l-d">Matches check-in selfies. The server calls it; the phone never does.</div>
+          </div>
+          <div class="leaf">
+            <div class="l-o">Optional</div>
+            <div class="l-t">Google Maps</div>
+            <div class="l-d">Route/tracking views. The check-in mini-map uses keyless OSM tiles.</div>
+          </div>
+        </div>
+      </div>
+
+      <p>The three optional services are genuinely optional. A site with none of them still gives you
+      login, dashboards, attendance, leave, payslips, expenses and approvals — just without push,
+      face verification or the route map.</p>
+    </section>
+
+    <section id="before">
+      <h3 class="sec"><span class="idx">01</span>Before you start</h3>
+      <ul class="plain">
+        <li><strong>A Frappe bench on v15 or v16</strong>, with <code>erpnext</code> and <code>hrms</code> installed on the target site.</li>
+        <li><strong>A publicly reachable HTTPS URL</strong> for that site. Phones are not on your LAN — a
+          <code>.localhost</code> address or a bare IP will not work in the field.</li>
+        <li><strong>System Manager access</strong> to the site, and shell access to the bench.</li>
+        <li><strong>An Employee record</strong> for every person who will use the app, each linked to a User.</li>
+      </ul>
+      <div class="note">
+        <span class="lbl">Scope</span>
+        <p>Android only. There is no iOS build; the OneSignal iOS field in settings exists for a
+        future one.</p>
+      </div>
+    </section>
+
+    <!-- ══ PART ONE ═════════════════════════════════════════════════ -->
+    <div class="part-rule">
+      <span class="num">1</span>
+      <div class="txt">
+        <h2>The server</h2>
+        <p>Done once, by an administrator. Everything below happens in the Frappe Desk or on the bench.</p>
+      </div>
+    </div>
+
+    <section id="install">
+      <h3 class="sec"><span class="idx">02</span>Install the app on your bench</h3>
+      <div class="code">
+        <button type="button">Copy</button>
+<pre><span class="cm"># from your bench directory</span>
+bench get-app &lt;tb_appe-repo-url&gt;
+bench --site your-site.example.com install-app tb_appe
+
+<span class="cm"># then</span>
+bench build --app tb_appe
+bench --site your-site.example.com migrate
+bench --site your-site.example.com clear-cache</pre>
+      </div>
+      <p>If <code>tb_hotel_core</code> is also installed, <code>tb_appe</code> detects it and proxies its
+      scoped HRMS in-process — you get department-aware team and approval scoping for free. Without it,
+      the app falls back to generic ERPNext/HRMS behaviour. Either way it runs.</p>
+      <p>Confirm the install landed by opening <span class="path"><b>Appe Settings</b></span> in the Desk
+      search bar. If the doctype resolves, you're in.</p>
+    </section>
+
+    <section id="people">
+      <h3 class="sec"><span class="idx">03</span>Employees, users and roles</h3>
+      <p class="lede">Perch renders a different home screen per person. It works out which one from the
+      user's roles, so this step decides what everybody sees.</p>
+      <ol class="steps">
+        <li>
+          <h4>Link every Employee to a User</h4>
+          <p>The app authenticates as a Frappe user and then resolves that user's Employee record. An
+          Employee with no <code>user_id</code> cannot log in; a User with no Employee logs in to an
+          empty shell.</p>
+        </li>
+        <li>
+          <h4>Set reporting lines</h4>
+          <p>The <span class="path"><b>Employee</b> → Reports&nbsp;to</span> field drives the approvals
+          inbox. A line manager sees their own team's leave, expense, shift and attendance requests —
+          nothing else.</p>
+        </li>
+        <li>
+          <h4>Assign role profiles</h4>
+          <p>Roles resolve into one of four <em>archetypes</em> — executive, manager, supervisor, staff —
+          and those archetypes are what dashboard sections target. HR and System Manager roles
+          additionally unlock the face-approval queue and org-wide approvals.</p>
+        </li>
+      </ol>
+      <div class="note gotcha">
+        <span class="lbl">Watch for</span>
+        <p>HR's and the GM's own requests deliberately route to the Admin, not to themselves. If an
+        approval seems to have vanished, check who is meant to action it before assuming a bug.</p>
+      </div>
+    </section>
+
+    <section id="settings">
+      <h3 class="sec"><span class="idx">04</span>Appe Settings, tab by tab</h3>
+      <p class="lede">One single doctype holds nearly all of it. Open
+      <span class="path"><b>Appe Settings</b></span> and work left to right through the tabs.</p>
+
+      <div class="tablewrap">
+        <table>
+          <caption>First tab — <b>check-in rules</b>, the ones employees feel every day</caption>
+          <thead><tr><th>Field</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Enable Check-In</td><td class="d">Master switch for the attendance card. Off means no punching from the app at all.</td></tr>
+            <tr><td>Enable Wi-Fi Geofencing</td><td class="d">Restricts check-in to known access points. Add each one under <b>Allowed Networks</b> as an SSID + BSSID + company.</td></tr>
+            <tr><td>Enforce Wi-Fi on Check-out</td><td class="d">Off by default — people often leave the building before punching out.</td></tr>
+            <tr><td>Enable Location Geofencing</td><td class="d">Restricts check-in to the employee's assigned shift zone. Needs a Shift Assignment carrying a Shift Location.</td></tr>
+            <tr><td>Location Detection Mode</td><td class="d"><span class="tog">Automated</span> streams position while the card is visible; <span class="tog">Manual</span> only checks when the employee taps refresh.</td></tr>
+            <tr><td>Enable Live Location Tracking</td><td class="d">Org-policy background trail, recorded roughly every 15 minutes.</td></tr>
+            <tr><td>Enable Home Tabs</td><td class="d">Turns on the tabbed home layout.</td></tr>
+            <tr><td>Home Screen Header Icon</td><td class="d">Your company mark at the top of the dashboard.</td></tr>
+            <tr><td>Enable Face Check-In</td><td class="d">See <a href="#face">Face recognition</a> — this one needs a service standing behind it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note key">
+        <span class="lbl">How the gates stack</span>
+        <p>Wi-Fi, zone and face are independent and all fail closed. A check-in has to satisfy every
+        gate you've switched on. Turn them on one at a time and test between each — a phone that says
+        only "can't check in" is much harder to diagnose than one that says which gate refused.</p>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <caption>Tab — <b>Mobile App Dashboard</b>, which features exist</caption>
+          <thead><tr><th>Field</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Enable Approval Requests</td><td class="d">Shows the approvals inbox to anyone who can action something.</td></tr>
+            <tr><td>Enable Attendance</td><td class="d">Attendance history screen.</td></tr>
+            <tr><td>Enable Leave Balance</td><td class="d">Leave balance, history and apply.</td></tr>
+            <tr><td>Restrict Expenses to Managerial Positions</td><td class="d">Hides expense claims from line staff.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <caption>Remaining tabs — <b>Push Notification</b>, <b>Map Setup</b>, <b>Form</b>, <b>Developer Access</b></caption>
+          <thead><tr><th>Tab</th><th>Holds</th></tr></thead>
+          <tbody>
+            <tr><td>Push Notification</td><td class="d">OneSignal App Id, iOS App Id, and the REST API key. Covered in <a href="#push">step 06</a>.</td></tr>
+            <tr><td>Map Setup</td><td class="d">Google Map API key and <b>Site Name</b> — the workspace name shown in the app.</td></tr>
+            <tr><td>Form</td><td class="d">Hide Column Break / Hide Tab Break — cosmetic control over generated document forms.</td></tr>
+            <tr><td>Developer Access</td><td class="d">The developer-mode bypass. Covered in <a href="#devaccess">step 09</a>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="home">
+      <h3 class="sec"><span class="idx">05</span>Build the home screens</h3>
+      <p class="lede">Nothing on the dashboard is hard-coded. If a new employee logs in to an empty
+      home screen, it is almost always because no section targets their archetype.</p>
+      <ol class="steps">
+        <li>
+          <h4>Create a Mobile App Dashboard record per section</h4>
+          <p>Give it a <b>Section Name</b>, set <b>Status</b> to <span class="tog">Active</span>, pick a
+          <b>Section View</b> (grid, horizontal scroll, or chart) and order it with <b>Sequence Id</b>.</p>
+        </li>
+        <li>
+          <h4>Add its items</h4>
+          <p>Each row in the <b>Items</b> table becomes a tappable circular monogram on the card.</p>
+        </li>
+        <li>
+          <h4>Target it</h4>
+          <p>Under <b>RBAC Targeting</b>, either tick <b>Show to All Users</b> or select the archetypes —
+          Executive, Manager, Supervisor, Staff. You can narrow further with target role profiles, roles
+          or departments.</p>
+        </li>
+        <li>
+          <h4>Repeat for Mobile App Module if you want the launcher</h4>
+          <p>Same targeting model. Note the modules launcher is currently hidden in the shipped app —
+          the home screen is dashboard plus bottom nav — so treat modules as dormant configuration.</p>
+        </li>
+      </ol>
+      <div class="note">
+        <span class="lbl">Sanity test</span>
+        <p>Log in as one real person from each archetype before rollout. It is much cheaper than
+        fielding "my app is blank" messages on day one.</p>
+      </div>
+    </section>
+
+    <section id="push">
+      <h3 class="sec"><span class="idx">06</span>Push notifications</h3>
+      <p class="lede">Company announcements fan out as native pushes through OneSignal, targeted by
+      Frappe username. Optional — but this is the step with the most non-obvious failure.</p>
+      <ol class="steps">
+        <li>
+          <h4>Create the OneSignal app</h4>
+          <p>Set up Android FCM v1 in OneSignal against a Firebase project whose Android package is
+          <code>in.techbirdit.tbappe</code>.</p>
+        </li>
+        <li>
+          <h4>Put the keys in Appe Settings</h4>
+          <p><span class="path"><b>Push Notification</b> → OneSignal App Id</span> and
+          <span class="path">Onesignal api key</span>. Keys beginning <code>os_v2_</code> are sent with an
+          <code>Authorization: Key</code> header; older keys use <code>Basic</code>. The backend picks the
+          scheme from the prefix — you don't configure it.</p>
+        </li>
+        <li>
+          <h4>Ship <code>google-services.json</code> in the build</h4>
+          <p>Download it from the Firebase console for that package and drop it at
+          <code>android/app/google-services.json</code> before building the APK. It is git-ignored, so
+          every fresh clone must add it.</p>
+        </li>
+      </ol>
+      <div class="note gotcha">
+        <span class="lbl">The one that costs a day</span>
+        <p>OneSignal's FCM v1 setup does <em>not</em> hand the Android SDK a numeric Sender ID — the
+        service-account JSON only carries the string project id. Without a local
+        <code>google-services.json</code> to initialise a default Firebase app, the SDK logs
+        <em>"Missing Google Project number!"</em>, no device ever subscribes, and
+        <code>messageable_players</code> sits at zero.</p>
+        <p>Symptom: everything looks configured, nothing is delivered, and no error appears anywhere.</p>
+      </div>
+    </section>
+
+    <section id="face">
+      <h3 class="sec"><span class="idx">07</span>Face verification</h3>
+      <p class="lede">Optional anti-buddy-punching. The employee enrols a face once, HR approves it,
+      and every later check-in selfie is matched 1:1 against that enrolment. The selfie itself is
+      discarded — only a score and a timestamp are kept.</p>
+      <ol class="steps">
+        <li>
+          <h4>Stand up the embedding service</h4>
+          <p>The facecore <code>embedding_service</code> is a separate FastAPI process exposing
+          <code>POST /embed</code>. It cannot run inside the bench: the bench Python has no ML wheels
+          and the models would block web workers. Run it under its own Python 3.11 environment.</p>
+        </li>
+        <li>
+          <h4>Supervise it properly</h4>
+          <p>Add it to your <code>Procfile</code> in development so <code>bench start</code> owns it, and
+          run it under systemd in production. Under <code>nohup</code> it will eventually die quietly and
+          take face check-in down with it.</p>
+        </li>
+        <li>
+          <h4>Point Appe Settings at it</h4>
+          <p>Set <b>Embedding Service URL</b>, and set <b>Embedding Service Secret</b> to match the
+          service's <code>EMBEDDING_SERVICE_SECRET</code> — sent as an <code>X-Secret</code> header. Auth
+          is skipped on localhost.</p>
+        </li>
+        <li>
+          <h4>Choose an enforcement mode</h4>
+          <p><span class="tog">Grace</span> verifies only people who have already enrolled and lets
+          everyone else through — the right setting for a rollout.
+          <span class="tog">Strict</span> blocks check-in until the employee enrols. Flip to Strict once
+          enrolment is broadly complete.</p>
+        </li>
+        <li>
+          <h4>Leave the thresholds alone at first</h4>
+          <p>Match 0.45, liveness 0.60, detection 0.50. Same-person scores land around 0.90 and
+          different-person around 0.08, so the default has a wide margin. Raise the match threshold only
+          if you see real false accepts.</p>
+        </li>
+      </ol>
+      <div class="note">
+        <span class="lbl">Approval queue</span>
+        <p>Enrolments arrive as <span class="path"><b>Appe Face Profile</b></span> records with status
+        <span class="tog">Pending Approval</span>. HR clears them from the <b>Face</b> tab of the app's
+        approvals inbox, or from the Desk. Nobody is verified against an unapproved profile.</p>
+      </div>
+    </section>
+
+    <section id="maps">
+      <h3 class="sec"><span class="idx">08</span>Maps</h3>
+      <p>Two separate map surfaces, and only one of them costs you a key.</p>
+      <ul class="plain">
+        <li><strong>Check-in mini-map</strong> — OpenStreetMap tiles, keyless. Works out of the box.</li>
+        <li><strong>Route &amp; tracking views</strong> — Google Maps. Needs a <em>Maps SDK for Android</em>
+          key baked into the build at <code>android/key.properties</code> as <code>mapsApiKey</code>, and
+          the same key in <span class="path"><b>Map Setup</b> → Google Map API</span> for the Desk side.</li>
+      </ul>
+      <p>Start and end addresses on the route view are reverse-geocoded through OSM/Nominatim and
+      cached server-side, so they need no key either.</p>
+    </section>
+
+    <section id="devaccess">
+      <h3 class="sec"><span class="idx">09</span>Developer access</h3>
+      <p class="lede">Perch refuses to run while Android Developer options are enabled — that setting
+      is what makes GPS mock-location possible, and check-in location is only worth trusting if it
+      can't be faked. For your own dev devices there's a supervised way through.</p>
+      <ol class="steps">
+        <li>
+          <h4>Enable the bypass</h4>
+          <p><span class="path"><b>Developer Access</b> → Enable Developer-Mode Bypass</span>, then set a
+          long <b>Developer Passcode</b> and a <b>Grant Duration</b> in days (7 by default).</p>
+        </li>
+        <li>
+          <h4>Unlock a device</h4>
+          <p>On the blocked screen the developer opens the discreet <em>Developer access</em> panel and
+          enters the site URL plus the passcode. The grant is stored on that device and survives
+          restarts and logouts.</p>
+        </li>
+        <li>
+          <h4>Know what rotating the passcode does</h4>
+          <p>Clearing or changing it stops all <em>new</em> grants. Existing grants run until they expire —
+          deliberately, so an unlocked device keeps working offline.</p>
+        </li>
+      </ol>
+      <div class="note key">
+        <span class="lbl">By design</span>
+        <p>The passcode is verified server-side only and never ships inside the APK — a client-side
+        secret would be decompiled within the hour. Attempts are IP rate-limited with a five-failure
+        lockout, and every grant and denial is written to
+        <span class="path"><b>Appe Developer Access Log</b></span>.</p>
+      </div>
+    </section>
+
+    <!-- ══ PART TWO ═════════════════════════════════════════════════ -->
+    <div class="part-rule">
+      <span class="num">2</span>
+      <div class="txt">
+        <h2>The phone</h2>
+        <p>What each employee does. Roughly five minutes, once.</p>
+      </div>
+    </div>
+
+    <section id="get">
+      <h3 class="sec"><span class="idx">10</span>Get the app</h3>
+      <div class="cta">
+        <div>
+          <h4>Download Perch for Android</h4>
+          <p>Not on Google Play — Perch is distributed internally as an APK.</p>
+          <a class="url" href="https://tb-perch-download.vercel.app">https://tb-perch-download.vercel.app</a>
+          <a class="btn" href="/">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Open the download page
+          </a>
+        </div>
+        <div class="cta-qr">
+          <img id="qr" alt="QR code linking to the Perch download page" />
+          <p>Scan to install</p>
+        </div>
+      </div>
+      <ol class="steps">
+        <li>
+          <h4>Tap Download for Android</h4>
+          <p>Then open the <code>.apk</code> from your notification shade or Downloads folder.</p>
+        </li>
+        <li>
+          <h4>Allow installs from your browser</h4>
+          <p>Android will ask once for <em>Install unknown apps</em>. Grant it, then tap <b>Install</b>.</p>
+        </li>
+        <li>
+          <h4>Turn Developer options off</h4>
+          <p>If you've ever enabled them, Perch will refuse to launch. Settings → System → Developer
+          options → off, then reopen the app.</p>
+        </li>
+      </ol>
+      <div class="note gotcha">
+        <span class="lbl">If you're reinstalling</span>
+        <p>Android caches the launcher name and icon across same-package reinstalls. A stale name on
+        the home screen means uninstall and install again — it is not a broken build.</p>
+      </div>
+    </section>
+
+    <section id="firstrun">
+      <h3 class="sec"><span class="idx">11</span>First launch</h3>
+      <div class="phonegrid">
+        <div>
+          <div class="phone">
+            <div class="phone-scr">
+              <img class="phone-badge" src="/perch-badge.png" alt="" />
+              <div class="pt">PERCH</div>
+              <div class="ps">Sign in to your workspace</div>
+              <div class="field filled"><div class="fl">Site URL</div><div class="fv">https://your-site.example.com</div></div>
+              <div class="field filled"><div class="fl">Email</div><div class="fv">you@company.com</div></div>
+              <div class="field"><div class="fl">Password</div><div class="fv">••••••••</div></div>
+              <div class="phone-btn">Sign in</div>
+            </div>
+          </div>
+          <div class="phone-cap">The only screen you configure</div>
+        </div>
+        <div>
+          <p>Perch ships with no server baked in, so the first screen asks for three things at once.
+          Your administrator gives you the site URL; the email and password are your normal Frappe
+          credentials.</p>
+          <ul class="plain">
+            <li><strong>Include <code>https://</code></strong> — a bare hostname will not connect.</li>
+            <li><strong>No trailing slash.</strong></li>
+            <li><strong>Use the public URL</strong>, not a <code>.localhost</code> address or a LAN IP.
+              Your phone is not on the office network when you're out of the building.</li>
+          </ul>
+          <p>The site URL is remembered, so you only type it once — even after signing out.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="permissions">
+      <h3 class="sec"><span class="idx">12</span>Grant the permissions</h3>
+      <p class="lede">Android asks as each feature is first used, not all at once. Every prompt maps
+      to something visible.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Prompt</th><th>Why Perch asks</th></tr></thead>
+          <tbody>
+            <tr><td>Location</td><td class="d">Check-in zone verification and the mini-map. Required if your company uses location geofencing.</td></tr>
+            <tr><td>Location — "all the time"</td><td class="d">Only if your organisation has live location tracking switched on. Declining leaves everything else working.</td></tr>
+            <tr><td>Notifications</td><td class="d">Company announcements and approval alerts.</td></tr>
+            <tr><td>Camera</td><td class="d">Face enrolment and check-in selfies. Asked only when face verification is on.</td></tr>
+            <tr><td>Nearby Wi-Fi devices</td><td class="d">Reads the access point you're connected to, for Wi-Fi geofencing. Perch does not scan the area.</td></tr>
+            <tr><td>Battery optimisation</td><td class="d">Keeps background location recording alive. Android otherwise sleeps it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="enrol">
+      <h3 class="sec"><span class="idx">13</span>Register your face</h3>
+      <p>Only if your company has face check-in enabled. Open <span class="path"><b>Profile</b> →
+      Register your face</span>, line your face up inside the oval, and capture. Good light and no
+      sunglasses; the app scores detection quality and liveness before it accepts the shot.</p>
+      <p>The enrolment goes to HR as <span class="tog">Pending Approval</span>. Until it's approved you
+      are treated as un-enrolled — which under <span class="tog">Grace</span> means you check in
+      normally, and under <span class="tog">Strict</span> means you can't check in yet. You can revoke
+      your own face from the same screen at any time.</p>
+    </section>
+
+    <section id="checkin">
+      <h3 class="sec"><span class="idx">14</span>Your first check-in</h3>
+      <p class="lede">The attendance card on the home screen tells you, before you tap, whether the
+      punch will succeed — and if not, which rule is stopping you.</p>
+      <ul class="plain">
+        <li><strong>The mini-map</strong> shows your position and, if location geofencing is on, your
+          shift zone tinted green when you're inside it and amber when you're not.</li>
+        <li><strong>In Automated mode</strong> the map follows you as you move. In Manual mode nothing
+          updates until you hit refresh.</li>
+        <li><strong>A disabled button always names its reason</strong> — for example
+          <em>"Outside HO2 — move inside to check in"</em>.</li>
+        <li><strong>If face check-in is on</strong>, tapping IN opens the camera; the selfie is matched
+          and then thrown away.</li>
+        <li><strong>Check-out is usually laxer</strong> than check-in — most sites leave the Wi-Fi and
+          face gates off for punching out.</li>
+      </ul>
+    </section>
+
+    <!-- ══ REFERENCE ════════════════════════════════════════════════ -->
+    <div class="part-rule">
+      <span class="num">3</span>
+      <div class="txt">
+        <h2>Reference</h2>
+        <p>Confirm the rollout, then diagnose what didn't take.</p>
+      </div>
+    </div>
+
+    <section id="verify">
+      <h3 class="sec"><span class="idx">15</span>It's working when…</h3>
+      <div class="check">
+        <ul>
+          <li><strong>Login</strong> — a real employee signs in from mobile data, off the office Wi-Fi.</li>
+          <li><strong>Dashboard</strong> — one person from each archetype sees a populated, correctly-scoped home screen.</li>
+          <li><strong>Check-in</strong> — an IN punch inside the zone creates an Appe Check In; the same punch outside the zone is refused with a named reason.</li>
+          <li><strong>Approvals</strong> — a leave request submitted on a phone appears in that person's line manager's inbox and nobody else's.</li>
+          <li><strong>Push</strong> — an announcement reaches a device that has never opened the notifications screen.</li>
+          <li><strong>Face</strong> — an enrolment reaches HR, approval flips it to Approved, and the next check-in matches well above 0.45.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="trouble">
+      <h3 class="sec"><span class="idx">16</span>Troubleshooting</h3>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Symptom</th><th>Usually because</th></tr></thead>
+          <tbody>
+            <tr><td>"Developer mode detected"</td><td class="d">Android Developer options are on. Turn them off and reopen, or get the bypass passcode from your administrator.</td></tr>
+            <tr><td>Can't reach the site</td><td class="d">Missing <code>https://</code>, a trailing slash, or a URL that only resolves on the office LAN.</td></tr>
+            <tr><td>Signs in, blank dashboard</td><td class="d">No <b>Mobile App Dashboard</b> section is Active <em>and</em> targeted at that user's archetype.</td></tr>
+            <tr><td>No push, ever</td><td class="d">Missing <code>google-services.json</code> at build time — see <a href="#push">step 06</a>. Check <code>messageable_players</code> in OneSignal before suspecting anything else.</td></tr>
+            <tr><td>Push works for some people</td><td class="d">Those users' Frappe usernames aren't registered as OneSignal external ids. Have them sign out and back in.</td></tr>
+            <tr><td>"Outside &lt;zone&gt;" while on site</td><td class="d">No active Shift Assignment with a Shift Location today, or the zone geometry is drawn wrong. Check what <b>Shift Location</b> resolves for that employee.</td></tr>
+            <tr><td>Face check-in always fails</td><td class="d">Embedding service down or unreachable from the bench. Restart it and confirm the URL and <code>X-Secret</code> in Appe Settings.</td></tr>
+            <tr><td>Face was fine, now it isn't</td><td class="d">The service died — the classic sign of running it under <code>nohup</code> instead of Procfile or systemd.</td></tr>
+            <tr><td>Check-in blocked, no reason given</td><td class="d">More than one gate is refusing. Disable them one at a time to isolate it.</td></tr>
+            <tr><td>Wrong app name or icon after update</td><td class="d">Android's launcher cache. Uninstall, then install fresh.</td></tr>
+            <tr><td>Background location stops overnight</td><td class="d">Battery optimisation was re-applied to the app. Re-exempt it in Android settings.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Perch · TechbirdIT · internal distribution</span>
+      <a href="/">Download page</a>
+      <span>App v1.5.9 · in.techbirdit.tbappe</span>
+    </footer>
+
+  </main>
+</div>
+</div>
+
+<script>
+// QR points at this deployment's own origin, so it works on any host.
+document.getElementById('qr').src =
+  'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=' +
+  encodeURIComponent(location.origin + '/');
+
+// Copy buttons on code blocks.
+document.querySelectorAll('.code button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = btn.parentElement.querySelector('pre');
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      btn.textContent = 'Copied';
+      btn.classList.add('done');
+      setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600);
+    });
+  });
+});
+
+// Scroll-spy on the rail.
+(function () {
+  var links = {};
+  document.querySelectorAll('.rail a[href^="#"]').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var targets = Object.keys(links)
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+  if (!targets.length || !('IntersectionObserver' in window)) return;
+
+  var visible = new Set();
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) visible.add(e.target.id); else visible.delete(e.target.id);
+    });
+    var order = targets.map(function (t) { return t.id; });
+    var current = order.find(function (id) { return visible.has(id); });
+    Object.keys(links).forEach(function (id) { links[id].classList.toggle('on', id === current); });
+  }, { rootMargin: '-88px 0px -60% 0px' });
+
+  targets.forEach(function (t) { io.observe(t); });
+})();
+</script>
+</body>
+</html>
