@@ -473,7 +473,7 @@ footer a { color: var(--ink-2); }
       <div class="code">
         <button type="button">Copy</button>
 <pre><span class="cm"># from your bench directory</span>
-bench get-app &lt;tb_appe-repo-url&gt;
+bench get-app https://github.com/TechbirdIT/tb-appe
 bench --site your-site.example.com install-app tb_appe
 
 <span class="cm"># then</span>
@@ -481,6 +481,8 @@ bench build --app tb_appe
 bench --site your-site.example.com migrate
 bench --site your-site.example.com clear-cache</pre>
       </div>
+      <p>The repository is <code>tb-appe</code> but the app it installs is <code>tb_appe</code> — bench
+      takes the name from the app, not the repo, so every later command uses the underscored form.</p>
       <p>If <code>tb_hotel_core</code> is also installed, <code>tb_appe</code> detects it and proxies its
       scoped HRMS in-process — you get department-aware team and approval scoping for free. Without it,
       the app falls back to generic ERPNext/HRMS behaviour. Either way it runs.</p>
