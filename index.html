@@ -198,13 +198,16 @@
     <div class="card">
       <div class="meta">
         <span><strong>Platform</strong> Android</span>
-        <span><strong>Version</strong> 1.5.9</span>
+        <span><strong>Version</strong> 1.6.0</span>
         <span><strong>Size</strong> <span id="size-chip">APK</span></span>
       </div>
-      <a class="btn" id="download" href="/perch-v1.5.9.apk" download>
+      <a class="btn" id="download" href="/perch-v1.6.0-arm64.apk" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         Download for Android
       </a>
+      <p class="hint">Built for 64-bit phones, which is nearly all of them.
+        Got an older handset that refuses to install?
+        <a href="/perch-v1.6.0-arm32.apk" download>Download the 32-bit build</a>.</p>
       <p class="hint">On a computer? Scan the code below with your phone.</p>
       <div class="qr">
         <img id="qr" alt="QR code to download on your phone" />
@@ -235,12 +238,12 @@
   <script>
     // Point the QR at this page's own APK URL, so it works on any deployment.
     (function () {
-      var apkUrl = location.origin + '/perch-v1.5.9.apk';
+      var apkUrl = location.origin + '/perch-v1.6.0-arm64.apk';
       var qr = document.getElementById('qr');
       qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=' + encodeURIComponent(apkUrl);
 
       // Show the real download size once known (HEAD request).
-      fetch('/perch-v1.5.9.apk', { method: 'HEAD' }).then(function (r) {
+      fetch('/perch-v1.6.0-arm64.apk', { method: 'HEAD' }).then(function (r) {
         var len = r.headers.get('content-length');
         if (len) {
           var mb = (parseInt(len, 10) / (1024 * 1024)).toFixed(0);

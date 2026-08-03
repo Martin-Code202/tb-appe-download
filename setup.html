@@ -338,7 +338,7 @@ footer a { color: var(--ink-2); }
       in that order.
     </p>
     <div class="factbar">
-      <span><strong>App</strong> v1.5.9 · Android</span>
+      <span><strong>App</strong> v1.6.0 · Android</span>
       <span><strong>Backend</strong> tb_appe on Frappe v15–v16</span>
       <span><strong>Package</strong> in.techbirdit.tbappe</span>
     </div>
@@ -539,7 +539,7 @@ bench --site your-site.example.com clear-cache</pre>
             <tr><td>Enable Live Location Tracking</td><td class="d">Org-policy background trail, recorded roughly every 15 minutes.</td></tr>
             <tr><td>Enable Home Tabs</td><td class="d">Turns on the tabbed home layout.</td></tr>
             <tr><td>Home Screen Header Icon</td><td class="d">Your company mark at the top of the dashboard.</td></tr>
-            <tr><td>Enable Face Check-In</td><td class="d">See <a href="#face">Face recognition</a> — this one needs a service standing behind it.</td></tr>
+            <tr><td>Enable Face Check-In</td><td class="d">See <a href="#face">Face verification</a>. In <span class="tog">On-device</span> mode this is the only switch you need; in <span class="tog">Server</span> mode it also needs the embedding service standing behind it.</td></tr>
           </tbody>
         </table>
       </div>
@@ -653,22 +653,30 @@ bench --site your-site.example.com clear-cache</pre>
       discarded — only a score and a timestamp are kept.</p>
       <ol class="steps">
         <li>
-          <h4>Stand up the embedding service</h4>
+          <h4>Choose where the matching happens</h4>
+          <p><b>Recognition Mode</b> decides that, and it is the one setting worth thinking about
+          before you turn any of this on.</p>
+          <p><span class="tog">On-device</span> does everything on the phone: detect, align, embed and
+          compare, against a face model bundled inside the app. Nothing to install on the server, no
+          selfie ever leaves the handset, and the face check itself needs no connectivity — useful in
+          basements, lifts and back-of-house corridors where the old flow would stall.
+          <span class="tog">Server</span> sends the selfie up and matches it in the facecore embedding
+          service, so every check-in waits on a round trip.</p>
+          <p>Recording the punch still needs the server in both modes. Queuing check-ins made with no
+          signal at all is a separate piece of work and is not in this release.</p>
+        </li>
+        <li>
+          <h4>Server mode only — stand up the embedding service</h4>
           <p>The facecore <code>embedding_service</code> is a separate FastAPI process exposing
           <code>POST /embed</code>. It cannot run inside the bench: the bench Python has no ML wheels
           and the models would block web workers. Run it under its own Python 3.11 environment.</p>
-        </li>
-        <li>
-          <h4>Supervise it properly</h4>
           <p>Add it to your <code>Procfile</code> in development so <code>bench start</code> owns it, and
           run it under systemd in production. Under <code>nohup</code> it will eventually die quietly and
-          take face check-in down with it.</p>
-        </li>
-        <li>
-          <h4>Point Appe Settings at it</h4>
-          <p>Set <b>Embedding Service URL</b>, and set <b>Embedding Service Secret</b> to match the
-          service's <code>EMBEDDING_SERVICE_SECRET</code> — sent as an <code>X-Secret</code> header. Auth
-          is skipped on localhost.</p>
+          take face check-in down with it. Then set <b>Embedding Service URL</b>, and set
+          <b>Embedding Service Secret</b> to match the service's <code>EMBEDDING_SERVICE_SECRET</code> —
+          sent as an <code>X-Secret</code> header. Auth is skipped on localhost.</p>
+          <p>In On-device mode you can skip this step entirely. There is no service, and the fields are
+          ignored.</p>
         </li>
         <li>
           <h4>Choose an enforcement mode</h4>
@@ -679,11 +687,42 @@ bench --site your-site.example.com clear-cache</pre>
         </li>
         <li>
           <h4>Leave the thresholds alone at first</h4>
-          <p>Match 0.45, liveness 0.60, detection 0.50. Same-person scores land around 0.90 and
-          different-person around 0.08, so the default has a wide margin. Raise the match threshold only
-          if you see real false accepts.</p>
+          <p>Match 0.45, liveness 0.60, detection 0.50. The two modes run different face models, so the
+          scores they produce are not comparable — but 0.45 has a wide margin under both. Raise the match
+          threshold only if you see real false accepts, and see the table below before you do.</p>
         </li>
       </ol>
+
+      <div class="tablewrap">
+        <table>
+          <caption>What the scores actually look like — <b>On-device</b> model, measured</caption>
+          <thead><tr><th>Pairing</th><th>Cosine score</th></tr></thead>
+          <tbody>
+            <tr><td>Two photos of different people</td><td class="d">median 0.00, 95th percentile 0.12, worst 0.27 across 4,900 pairs</td></tr>
+            <tr><td>Two photos of the same person</td><td class="d">median 0.61 on a public benchmark; 0.74 for a real enrolment-then-check-in on one phone</td></tr>
+            <tr><td>The 0.45 default</td><td class="d">accepted no impostor pair in that set, with 0.18 of headroom above the worst one</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <span class="lbl">Measure it on your own people</span>
+        <p>Those impostor numbers come from a public face benchmark — web photos, not selfies taken on
+        one office phone under one set of lights. Same-camera impostor scores tend to run a little
+        higher. The margin is wide enough that 0.45 is a sound starting point, but if you are enforcing
+        <span class="tog">Strict</span> across a large site, confirm it against your own staff rather
+        than trusting a benchmark.</p>
+      </div>
+
+      <div class="note key">
+        <span class="lbl">Switching modes invalidates every enrolment</span>
+        <p>The two modes encode faces with different models, into vector spaces that have nothing to do
+        with each other. A face enrolled in <span class="tog">Server</span> mode will not match in
+        <span class="tog">On-device</span> mode — it fails as if it were a stranger. If you change
+        Recognition Mode after people have enrolled, every one of them has to register again. Check
+        <b>Embedding Source</b> on <span class="path"><b>Appe Face Profile</b></span> to see which mode a
+        profile was captured in.</p>
+      </div>
       <div class="note">
         <span class="lbl">Approval queue</span>
         <p>Enrolments arrive as <span class="path"><b>Appe Face Profile</b></span> records with status
@@ -839,8 +878,10 @@ bench --site your-site.example.com clear-cache</pre>
     <section id="enrol">
       <h3 class="sec"><span class="idx">13</span>Register your face</h3>
       <p>Only if your company has face check-in enabled. Open <span class="path"><b>Profile</b> →
-      Register your face</span>, line your face up inside the oval, and capture. Good light and no
-      sunglasses; the app scores detection quality and liveness before it accepts the shot.</p>
+      Register your face</span> and line your face up inside the oval. Rather than just taking a
+      picture, the camera sets you a short challenge — blink, then turn your head the way it asks —
+      and only captures once you've done it. That is what stops someone enrolling or checking in with
+      a photograph. Good light and no sunglasses.</p>
       <p>The enrolment goes to HR as <span class="tog">Pending Approval</span>. Until it's approved you
       are treated as un-enrolled — which under <span class="tog">Grace</span> means you check in
       normally, and under <span class="tog">Strict</span> means you can't check in yet. You can revoke
@@ -858,8 +899,11 @@ bench --site your-site.example.com clear-cache</pre>
           updates until you hit refresh.</li>
         <li><strong>A disabled button always names its reason</strong> — for example
           <em>"Outside HO2 — move inside to check in"</em>.</li>
-        <li><strong>If face check-in is on</strong>, tapping IN opens the camera; the selfie is matched
-          and then thrown away.</li>
+        <li><strong>If face check-in is on</strong>, tapping IN opens the camera and sets the same
+          blink-and-turn challenge as enrolment; the selfie is matched and then thrown away. In
+          <span class="tog">On-device</span> mode the matching happens on the phone, so a weak
+          connection no longer holds up the face check — though recording the punch still needs the
+          server.</li>
         <li><strong>Check-out is usually laxer</strong> than check-in — most sites leave the Wi-Fi and
           face gates off for punching out.</li>
       </ul>
@@ -913,7 +957,7 @@ bench --site your-site.example.com clear-cache</pre>
     <footer>
       <span>Perch · TechbirdIT · internal distribution</span>
       <a href="/">Download page</a>
-      <span>App v1.5.9 · in.techbirdit.tbappe</span>
+      <span>App v1.6.0 · in.techbirdit.tbappe</span>
     </footer>
 
   </main>
